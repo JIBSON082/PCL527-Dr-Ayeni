@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCL 527 · Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16302B;
+    --paper:#F3F6F2;
+    --card:#FFFFFF;
+    --amber:#D98F2B;
+    --amber-deep:#B8721A;
+    --teal:#2F6F62;
+    --teal-deep:#1F4C43;
+    --line:#DCE4DC;
+    --line-strong:#BFCCC4;
+    --shadow: 0 1px 2px rgba(22,48,43,0.06), 0 8px 24px rgba(22,48,43,0.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* subtle cross-hatch texture like tablet paper */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(22,48,43,0.035) 1px, transparent 0);
+    background-size:22px 22px;
+    z-index:0;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:640px;
+    padding:28px 20px 40px;
+    position:relative;
+    z-index:1;
+  }
+
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-bottom:22px;
+    gap:12px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--teal-deep);
+    opacity:0.85;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:26px;
+    line-height:1.15;
+    margin:4px 0 0;
+    letter-spacing:-0.01em;
+  }
+  .rx-mark{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-style:italic;
+    font-size:34px;
+    color:var(--amber);
+    line-height:1;
+    flex-shrink:0;
+  }
+
+  /* Blister pack progress strip */
+  .blister{
+    display:flex;
+    gap:4px;
+    padding:8px 8px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    box-shadow: inset 0 1px 3px rgba(22,48,43,0.05);
+    margin-bottom:18px;
+    overflow-x:auto;
+    scrollbar-width:none;
+  }
+  .blister::-webkit-scrollbar{display:none;}
+  .pill{
+    flex:0 0 auto;
+    width:9px;
+    height:16px;
+    border-radius:5px;
+    background:#E7ECE6;
+    border:1px solid var(--line-strong);
+    transition:background .2s, border-color .2s, transform .15s;
+  }
+  .pill.seen{ background:var(--teal); border-color:var(--teal-deep); }
+  .pill.review{ background:var(--amber); border-color:var(--amber-deep); }
+  .pill.current{ transform:scaleY(1.35); box-shadow:0 0 0 2px rgba(217,143,43,0.35); }
+
+  .progress-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    color:var(--ink);
+    opacity:0.65;
+    margin:-10px 0 18px;
+    display:flex;
+    justify-content:space-between;
+  }
+
+  /* Category chips */
+  .chips{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+  }
+  .chip{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:0.02em;
+    padding:6px 11px;
+    border-radius:999px;
+    border:1px solid var(--line-strong);
+    background:var(--card);
+    color:var(--ink);
+    cursor:pointer;
+    user-select:none;
+    transition:background .15s, color .15s, border-color .15s;
+    white-space:nowrap;
+  }
+  .chip:hover{ border-color:var(--teal); }
+  .chip.active{
+    background:var(--teal-deep);
+    border-color:var(--teal-deep);
+    color:#fff;
+  }
+
+  /* Card */
+  .stage{
+    perspective:1600px;
+    margin-bottom:18px;
+  }
+  .card{
+    position:relative;
+    width:100%;
+    min-height:320px;
+    cursor:pointer;
+    transform-style:preserve-3d;
+    transition:transform .5s cubic-bezier(.2,.8,.2,1);
+  }
+  .card.flipped{ transform:rotateY(180deg); }
+  .face{
+    position:absolute;
+    inset:0;
+    backface-visibility:hidden;
+    border-radius:16px;
+    background:var(--card);
+    border:1px solid var(--line);
+    box-shadow:var(--shadow);
+    padding:26px 24px 22px;
+    display:flex;
+    flex-direction:column;
+  }
+  .face.back{ transform:rotateY(180deg); background:var(--teal-deep); border-color:var(--teal-deep); color:#F3F6F2; }
+
+  .face-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:16px;
+  }
+  .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    padding:4px 9px;
+    border-radius:5px;
+    background:rgba(47,111,98,0.1);
+    color:var(--teal-deep);
+    border:1px solid rgba(47,111,98,0.25);
+  }
+  .face.back .tag{
+    background:rgba(255,255,255,0.12);
+    color:#F3F6F2;
+    border-color:rgba(255,255,255,0.28);
+  }
+  .qnum{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    opacity:0.55;
+  }
+  .face.back .qnum{ opacity:0.7; }
+
+  .label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    opacity:0.55;
+    margin-bottom:8px;
+  }
+  .qtext{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size:21px;
+    line-height:1.35;
+    letter-spacing:-0.005em;
+  }
+  .atext{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-weight:400;
+    font-size:16px;
+    line-height:1.55;
+  }
+  .face-body{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+  }
+  .flip-hint{
+    margin-top:16px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    opacity:0.45;
+    text-align:center;
+  }
+
+  /* Controls */
+  .controls{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .navgroup{ display:flex; gap:8px; }
+  button.ctrl{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-weight:500;
+    font-size:14px;
+    padding:10px 16px;
+    border-radius:10px;
+    border:1px solid var(--line-strong);
+    background:var(--card);
+    color:var(--ink);
+    cursor:pointer;
+    transition:background .15s, transform .1s, border-color .15s;
+  }
+  button.ctrl:hover{ border-color:var(--teal); }
+  button.ctrl:active{ transform:scale(0.97); }
+  button.ctrl.primary{
+    background:var(--teal-deep);
+    border-color:var(--teal-deep);
+    color:#fff;
+  }
+  button.ctrl.icon{ padding:10px 13px; }
+  button.ctrl:disabled{ opacity:0.35; cursor:not-allowed; }
+
+  .judge{
+    display:flex;
+    gap:10px;
+  }
+  button.judge-btn{
+    flex:1;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    padding:12px 10px;
+    border-radius:10px;
+    border:1px solid var(--line-strong);
+    background:var(--card);
+    cursor:pointer;
+    transition:background .15s, border-color .15s, color .15s;
+  }
+  button.judge-btn.review{ color:var(--amber-deep); }
+  button.judge-btn.review:hover, button.judge-btn.review.on{ background:var(--amber); border-color:var(--amber-deep); color:#fff; }
+  button.judge-btn.know{ color:var(--teal-deep); }
+  button.judge-btn.know:hover, button.judge-btn.know.on{ background:var(--teal); border-color:var(--teal-deep); color:#fff; }
+
+  footer{
+    margin-top:22px;
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--ink);
+    opacity:0.4;
+    letter-spacing:0.04em;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .card{ transition:none; }
+    .pill{ transition:none; }
+  }
+
+  @media (max-width:420px){
+    .qtext{ font-size:18px; }
+    h1{ font-size:22px; }
+    .card{ min-height:340px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">PCL 527 · Dr Ayeni</div>
+      <h1>Marketing &amp; Merchandising<br>Flashcards</h1>
+    </div>
+    <div class="rx-mark">℞</div>
+  </header>
+
+  <div class="blister" id="blister"></div>
+  <div class="progress-label">
+    <span id="progressText">Card 1 of 94</span>
+    <span id="progressCounts">0 reviewed · 0 flagged</span>
+  </div>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="stage">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="face-top">
+          <span class="tag" id="tagFront">Marketing</span>
+          <span class="qnum" id="numFront">Q1</span>
+        </div>
+        <div class="face-body">
+          <div class="label">Question</div>
+          <div class="qtext" id="qtext"></div>
+        </div>
+        <div class="flip-hint">Tap card to reveal answer</div>
+      </div>
+      <div class="face back">
+        <div class="face-top">
+          <span class="tag" id="tagBack">Marketing</span>
+          <span class="qnum" id="numBack">Q1</span>
+        </div>
+        <div class="face-body">
+          <div class="label">Answer</div>
+          <div class="atext" id="atext"></div>
+        </div>
+        <div class="flip-hint">Tap card to see question</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="judge">
+    <button class="judge-btn review" id="btnReview">🏷 Flag for review</button>
+    <button class="judge-btn know" id="btnKnow">✓ I know this</button>
+  </div>
+  <div style="height:14px"></div>
+
+  <div class="controls">
+    <div class="navgroup">
+      <button class="ctrl icon" id="btnPrev" title="Previous">←</button>
+      <button class="ctrl icon" id="btnShuffle" title="Shuffle">⤨</button>
+    </div>
+    <button class="ctrl primary" id="btnNext">Next →</button>
+  </div>
+
+  <footer>94 cards · Marketing · Merchandising · Communication · Interpersonal Relations · Pricing</footer>
+</div>
+
+<script>
+const DATA = [
+{c:"Marketing",q:"Define marketing.",a:"Marketing is the process of identifying customers' needs and wants, creating products or services that satisfy those needs, communicating their value, and delivering them profitably while building long-term customer relationships."},
+{c:"Marketing",q:"What is the American Marketing Association (AMA) definition of marketing?",a:"Marketing is the activity, set of institutions, and processes for creating, communicating, delivering, and exchanging offerings that have value for customers, clients, partners, and society at large."},
+{c:"Marketing",q:"Is marketing the same as \"selling\"?",a:"No. Marketing is not just selling — it is the broader activity, set of institutions, and processes for creating, communicating, delivering, and exchanging offerings that have value for customers, clients, partners, and society at large."},
+{c:"Marketing",q:"What is the central goal linking Marketing, Communication, Interpersonal Skills, and Pricing?",a:"They are not silos but gears in a single machine designed to create value and exchange — a great product with bad pricing fails, and great pricing with bad communication also fails."},
+{c:"Marketing",q:"List the objectives of marketing.",a:"To identify customer needs, satisfy customer needs, increase sales, build customer loyalty, improve organisational reputation, generate profits, gain competitive advantage, and expand market share."},
+{c:"Marketing",q:"What is the importance/benefit of marketing to organisations?",a:"Marketing helps organisations understand customer preferences, introduce new products, build trust, improve customer satisfaction, increase revenue, create brand awareness, and maintain long-term relationships."},
+{c:"Marketing",q:"What is the importance of marketing in healthcare?",a:"It promotes awareness of health services, encourages preventive healthcare practices, improves access to healthcare services, enhances patient satisfaction, builds trust between providers and patients, supports medication adherence through health education, and increases utilisation of quality healthcare services."},
+{c:"Marketing",q:"How many main steps make up the marketing process, and what are they?",a:"Four steps: (1) Market Research, (2) Market Segmentation, (3) Target Marketing, (4) Positioning."},
+{c:"Marketing",q:"What does Market Research (Step 1) involve?",a:"It collects information about customer needs, competitors, market trends, and consumer behaviour, using methods such as surveys, interviews, questionnaires, and focus groups."},
+{c:"Marketing",q:"What is Market Segmentation (Step 2)?",a:"Dividing customers into groups with similar characteristics, e.g. age, gender, income, occupation, lifestyle, and disease condition (e.g. a pharmacy may target diabetic patients, pregnant women, or elderly patients)."},
+{c:"Marketing",q:"What is Target Marketing (Step 3)?",a:"Selecting the group most likely to purchase the product, e.g. a pharmacy may focus on hypertensive patients, parents with young children, and/or athletes."},
+{c:"Marketing",q:"What is Positioning (Step 4)?",a:"Creating a unique image in customers' minds, e.g. affordable medicines, premium healthcare services, fast prescription service, and/or professional counselling."},
+{c:"Marketing",q:"What are the 4Ps of the Marketing Mix?",a:"Product, Price, Place, Promotion."},
+{c:"Marketing",q:"Define \"Product\" in the marketing mix and give examples.",a:"A product is anything offered to satisfy customer needs, or the actual good or service. Examples: medicines, medical devices, health screening, vaccination services, counselling."},
+{c:"Marketing",q:"Define \"Price\" in the marketing mix and what should it consider?",a:"Price is the amount customers pay or are charged. Pricing should consider cost, competition, customer value, and government regulations."},
+{c:"Marketing",q:"Define \"Place\" in the marketing mix and give examples.",a:"Place is where products are made available or where the customer accesses the product. Examples: community pharmacies, hospitals, online pharmacies, mobile clinics."},
+{c:"Marketing",q:"Define \"Promotion\" in the marketing mix and give examples.",a:"Communicating product benefits via advertising, health campaigns, social media, educational seminars, and/or loyalty programmes."},
+{c:"Marketing",q:"List marketing activities in community pharmacy.",a:"Medication Therapy Management, vaccination campaigns, diabetes screening, blood pressure checks, home delivery, and health education."},
+{c:"Marketing",q:"What is one key ethical caution about marketing in pharmacy?",a:"Marketing should never encourage irrational medicine use."},
+{c:"Marketing",q:"What does ethical marketing in pharmacy involve?",a:"Truthful advertising, evidence-based claims, patient-centred communication, respecting confidentiality, and compliance with regulations."},
+
+{c:"Merchandising",q:"Define merchandising.",a:"Merchandising is the planning, display, promotion, and sale of products to encourage customer purchases — the specific activity of promoting the sale of goods, especially by their presentation in retail outlets. It involves presenting products attractively."},
+{c:"Merchandising",q:"What are the objectives of merchandising?",a:"To increase sales, improve customer satisfaction, promote impulse buying, improve store appearance, and maximize profits."},
+{c:"Merchandising",q:"What are the three types of merchandising?",a:"Product Merchandising, Retail Merchandising, and Visual Merchandising."},
+{c:"Merchandising",q:"What is Product Merchandising and give examples?",a:"Focuses on physical products, e.g. medicines, cosmetics, supplements, and medical equipment."},
+{c:"Merchandising",q:"What is Retail Merchandising and what does it include?",a:"Focuses on store presentation, including shelf arrangement, window displays, and promotions."},
+{c:"Merchandising",q:"What is Visual Merchandising and what does it include?",a:"Uses visual techniques to attract customers, including lighting, colours, product positioning, and signage."},
+{c:"Merchandising",q:"What are the Principles of Merchandising (the 5R's)?",a:"Right Product, Right Place, Right Time, Right Quantity, Right Display."},
+{c:"Merchandising",q:"Explain \"Right Product\" and \"Right Place.\"",a:"Right Product = stock products customers need. Right Place = place products where customers can easily find them."},
+{c:"Merchandising",q:"Explain \"Right Time\" and \"Right Quantity.\"",a:"Right Time = ensure products are available when needed. Right Quantity = avoid overstocking and understocking."},
+{c:"Merchandising",q:"Explain \"Right Display.\"",a:"Products should be visible, accessible, and well labelled."},
+{c:"Merchandising",q:"List common merchandising techniques.",a:"Eye-level placement, end-of-aisle displays, cross merchandising, promotional displays, and seasonal displays."},
+{c:"Merchandising",q:"What is the importance of good merchandising in pharmacy?",a:"It improves customer convenience, increases sales, enhances patient education, encourages adherence, improves workflow, supports FIFO (First-In-First-Out), and encourages brand promotion."},
+
+{c:"Communication",q:"Define communication.",a:"Communication is the exchange of information, ideas, thoughts, or feelings between people — the transmission of a message from a sender to a receiver."},
+{c:"Communication",q:"What are the consequences of ineffective communication in a business context?",a:"It leads to lost sales, frustrated employees, and damaged reputation."},
+{c:"Communication",q:"What are the objectives of communication?",a:"To improve understanding, reduce errors, build relationships, and improve patient outcomes."},
+{c:"Communication",q:"List the elements of the communication process.",a:"Sender → Message → Channel → Receiver → Feedback."},
+{c:"Communication",q:"Outline the six steps of the communication process.",a:"(1) Sender has an idea; (2) Encoding — translating the idea into words, gestures, or symbols; (3) Message — the actual transmission (speech, email, advertisement); (4) Channel — the medium used (face-to-face, zoom, memo); (5) Decoding — the receiver interpreting the message; (6) Feedback — the receiver's response, closing the loop."},
+{c:"Communication",q:"What are the four types of communication?",a:"Verbal, Non-verbal, Written, and Visual."},
+{c:"Communication",q:"Give examples of verbal communication.",a:"Counselling, meetings, telephone."},
+{c:"Communication",q:"What does non-verbal communication include, and why does it matter?",a:"Facial expressions, eye contact, body language, posture, and gestures. Research suggests non-verbal communication strongly influences how messages are interpreted."},
+{c:"Communication",q:"Give examples of written communication.",a:"Prescriptions, emails, reports, labels."},
+{c:"Communication",q:"Give examples of visual communication.",a:"Posters, charts, infographics."},
+{c:"Communication",q:"What are the characteristics of effective communication?",a:"Clear, Accurate, Complete, Concise, Respectful, and Timely."},
+{c:"Communication",q:"What does active listening involve?",a:"Paying attention, avoiding interruptions, asking questions, clarifying information, and providing feedback."},
+{c:"Communication",q:"What are the four categories of barriers to communication?",a:"Physical, Language, Psychological, and Cultural."},
+{c:"Communication",q:"Give examples under each barrier to communication.",a:"Physical — noise, poor lighting, distance. Language — medical jargon, different languages. Psychological — stress, fear, anxiety. Cultural — beliefs, traditions, religious practices."},
+{c:"Communication",q:"How does effective communication improve pharmacy practice?",a:"It improves medication adherence, patient satisfaction, safety, and therapeutic outcomes."},
+{c:"Communication",q:"What patient counselling techniques should be used?",a:"Simple language, teach-back method, written instructions, demonstrations, and encouragement."},
+{c:"Communication",q:"What should be avoided during patient counselling?",a:"Medical jargon, interruptions, and assumptions."},
+
+{c:"Interperson
